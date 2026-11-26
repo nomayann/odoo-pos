@@ -4,35 +4,14 @@ import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
 import { PartnerLine } from "@point_of_sale/app/screens/partner_list/partner_line/partner_line";
 
-const MEMBERSHIP_BADGES = {
-    free: {
-        label: _t("Free Member"),
-        badgeClass: "text-bg-success",
-    },
-    paid: {
-        label: _t("Paid Member"),
-        badgeClass: "text-bg-success",
-    },
-    invoiced: {
-        label: _t("Invoiced Member"),
-        badgeClass: "text-bg-info",
-    },
-    waiting: {
-        label: _t("Waiting Member"),
-        badgeClass: "text-bg-warning",
-    },
-    old: {
-        label: _t("Expired Member"),
-        badgeClass: "text-bg-danger",
-    },
-    canceled: {
-        label: _t("Cancelled Member"),
-        badgeClass: "text-bg-secondary",
-    },
-    none: {
-        label: _t("Non Member"),
-        badgeClass: "text-bg-light text-muted border",
-    },
+const MEMBERSHIP_BADGE_CLASSES = {
+    free: "text-bg-success",
+    paid: "text-bg-success",
+    invoiced: "text-bg-info",
+    waiting: "text-bg-warning",
+    old: "text-bg-danger",
+    canceled: "text-bg-secondary",
+    none: "text-bg-light text-muted border",
 };
 
 patch(PartnerLine.prototype, {
@@ -41,11 +20,18 @@ patch(PartnerLine.prototype, {
         if (!state) {
             return null;
         }
-        return (
-            MEMBERSHIP_BADGES[state] || {
-                label: state,
-                badgeClass: "text-bg-secondary",
-            }
-        );
+        const labels = {
+            free: _t("Free Member"),
+            paid: _t("Paid Member"),
+            invoiced: _t("Invoiced Member"),
+            waiting: _t("Waiting Member"),
+            old: _t("Expired Member"),
+            canceled: _t("Cancelled Member"),
+            none: _t("Non Member"),
+        };
+        return {
+            label: labels[state] || state,
+            badgeClass: MEMBERSHIP_BADGE_CLASSES[state] || "text-bg-secondary",
+        };
     },
 });
