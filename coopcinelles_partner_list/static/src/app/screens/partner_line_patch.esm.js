@@ -55,6 +55,21 @@ patch(PartnerLine.prototype, {
                     ? _t("Membership invoiced (due on %s)").replace("%s", formattedStop)
                     : _t("Membership invoiced");
                 break;
+            case "paid":
+                tooltip = formattedStop
+                    ? _t("Membership paid (valid until %s)").replace("%s", formattedStop)
+                    : _t("Membership paid");
+                break;
+            case "free":
+                tooltip = formattedStop
+                    ? _t("Membership free (valid until %s)").replace("%s", formattedStop)
+                    : _t("Membership free");
+                break;
+            case "canceled":
+                tooltip = formattedStop
+                    ? _t("Membership canceled (ended on %s)").replace("%s", formattedStop)
+                    : _t("Membership canceled");
+                break;
             default: {
                 const stateLabel = getMembershipStateLabel(state);
                 tooltip = formattedStop
