@@ -6,21 +6,27 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-26 21:00+0000\n"
-"PO-Revision-Date: 2026-11-26 21:00+0000\n"
+"POT-Creation-Date: 2026-11-27 18:50+0000\n"
+"PO-Revision-Date: 2026-11-27 18:50+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "Language: fr\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
-"Content-Transfer-Encoding: \n"
-"Plural-Forms: \n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
 
 #. module: coopcinelles_partner_list
 #. odoo-javascript
 #: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_list_override.xml:0
 msgid "Membership"
 msgstr "Adhésion"
+
+#. module: coopcinelles_partner_list
+#. odoo-javascript
+#: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
+msgid "Non Member"
+msgstr "Non adhérent"
 
 #. module: coopcinelles_partner_list
 #. odoo-javascript
@@ -44,7 +50,7 @@ msgstr "Membre facturé"
 #. odoo-javascript
 #: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
 msgid "Waiting Member"
-msgstr "En attente"
+msgstr "Membre en attente"
 
 #. module: coopcinelles_partner_list
 #. odoo-javascript
@@ -61,5 +67,53 @@ msgstr "Adhésion annulée"
 #. module: coopcinelles_partner_list
 #. odoo-javascript
 #: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
-msgid "Non Member"
-msgstr "Non adhérent"
+msgid "Unknown"
+msgstr "Inconnu"
+
+#. module: coopcinelles_partner_list
+#. odoo-javascript
+#: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
+msgid "Membership expired (ended on %s)"
+msgstr "Adhésion expirée (fin le %s)"
+
+#. module: coopcinelles_partner_list
+#. odoo-javascript
+#: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
+msgid "Membership expired"
+msgstr "Adhésion expirée"
+
+#. module: coopcinelles_partner_list
+#. odoo-javascript
+#: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
+msgid "Membership waiting (due on %s)"
+msgstr "Adhésion en attente (échéance le %s)"
+
+#. module: coopcinelles_partner_list
+#. odoo-javascript
+#: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
+msgid "Membership waiting"
+msgstr "Adhésion en attente"
+
+#. module: coopcinelles_partner_list
+#. odoo-javascript
+#: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
+msgid "Membership invoiced (due on %s)"
+msgstr "Adhésion facturée (échéance le %s)"
+
+#. module: coopcinelles_partner_list
+#. odoo-javascript
+#: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
+msgid "Membership invoiced"
+msgstr "Adhésion facturée"
+
+#. module: coopcinelles_partner_list
+#. odoo-javascript
+#: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
+msgid "Membership status: %s (date: %s)"
+msgstr "Statut d'adhésion : %s (date : %s)"
+
+#. module: coopcinelles_partner_list
+#. odoo-javascript
+#: code:addons/coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js:0
+msgid "Membership status: %s"
+msgstr "Statut d'adhésion : %s"
