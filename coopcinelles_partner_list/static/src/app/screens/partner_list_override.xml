@@ -20,7 +20,7 @@
 
         <!-- Add membership column header -->
         <xpath expr="//th[hasclass('partner-line-email')]" position="after">
-            <th class="partner-line-membership py-2">Membership</th>
+            <th class="partner-line-membership py-2 px-1 text-center text-nowrap">Membership</th>
         </xpath>
     </t>
 </templates>

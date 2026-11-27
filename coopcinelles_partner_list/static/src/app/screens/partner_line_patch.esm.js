@@ -2,36 +2,72 @@
 
 import { patch } from "@web/core/utils/patch";
 import { _t } from "@web/core/l10n/translation";
+import { deserializeDate, formatDate } from "@web/core/l10n/dates";
 import { PartnerLine } from "@point_of_sale/app/screens/partner_list/partner_line/partner_line";
 
-const MEMBERSHIP_BADGE_CLASSES = {
-    free: "text-bg-success",
-    paid: "text-bg-success",
-    invoiced: "text-bg-info",
-    waiting: "text-bg-warning",
-    old: "text-bg-danger",
-    canceled: "text-bg-secondary",
-    none: "text-bg-light text-muted border",
-};
+function formatMembershipStopDate(value) {
+    if (!value) {
+        return "";
+    }
+    const dt = typeof value === "string" ? deserializeDate(value) : value;
+    return dt && dt.isValid ? formatDate(dt) : "";
+}
+
+function getMembershipStateLabel(state) {
+    const labels = {
+        none: _t("Non Member"),
+        free: _t("Free Member"),
+        paid: _t("Paid Member"),
+        invoiced: _t("Invoiced Member"),
+        waiting: _t("Waiting Member"),
+        old: _t("Expired Member"),
+        expired: _t("Expired Member"),
+        canceled: _t("Cancelled Member"),
+    };
+    return labels[state] || _t("Unknown");
+}
 
 patch(PartnerLine.prototype, {
     getMembershipBadge(partner) {
-        const state = partner?.membership_state;
-        if (!state) {
-            return null;
+        const state = partner?.membership_state || "none";
+        const formattedStop = formatMembershipStopDate(partner?.membership_stop);
+        const badgeClass =
+            state === "free" || state === "paid" ? "text-bg-success" : "text-bg-warning";
+
+        let tooltip;
+        switch (state) {
+            case "none":
+                tooltip = _t("Non Member");
+                break;
+            case "old":
+            case "expired":
+                tooltip = formattedStop
+                    ? _t("Membership expired (ended on %s)").replace("%s", formattedStop)
+                    : _t("Membership expired");
+                break;
+            case "waiting":
+                tooltip = formattedStop
+                    ? _t("Membership waiting (due on %s)").replace("%s", formattedStop)
+                    : _t("Membership waiting");
+                break;
+            case "invoiced":
+                tooltip = formattedStop
+                    ? _t("Membership invoiced (due on %s)").replace("%s", formattedStop)
+                    : _t("Membership invoiced");
+                break;
+            default: {
+                const stateLabel = getMembershipStateLabel(state);
+                tooltip = formattedStop
+                    ? _t("Membership status: %s (date: %s)")
+                          .replace("%s", stateLabel)
+                          .replace("%s", formattedStop)
+                    : _t("Membership status: %s").replace("%s", stateLabel);
+            }
         }
-        const labels = {
-            free: _t("Free Member"),
-            paid: _t("Paid Member"),
-            invoiced: _t("Invoiced Member"),
-            waiting: _t("Waiting Member"),
-            old: _t("Expired Member"),
-            canceled: _t("Cancelled Member"),
-            none: _t("Non Member"),
-        };
+
         return {
-            label: labels[state] || state,
-            badgeClass: MEMBERSHIP_BADGE_CLASSES[state] || "text-bg-secondary",
+            tooltip,
+            badgeClass,
         };
     },
 });

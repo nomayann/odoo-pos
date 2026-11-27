@@ -23,6 +23,5 @@ class ResPartner(models.Model):
     @api.model
     def _load_pos_data_fields(self, config_id):
         fields = super()._load_pos_data_fields(config_id)
-        fields.extend(["membership_start", "membership_state"])
+        fields.extend(["membership_start", "membership_stop", "membership_state"])
         return fields
-

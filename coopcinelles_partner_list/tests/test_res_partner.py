@@ -1,7 +1,7 @@
 from datetime import date
 
-from odoo.tests.common import TransactionCase
 from odoo.osv import expression
+from odoo.tests.common import TransactionCase
 
 
 class TestResPartnerPosDomain(TransactionCase):
@@ -65,9 +65,9 @@ class TestResPartnerPosDomain(TransactionCase):
             """,
             (date(current_year, 3, 1), cls.member_curr_year.id),
         )
-        (cls.member_old | cls.member_prev_year | cls.member_curr_year).invalidate_recordset(
-            ["membership_start"]
-        )
+        (
+            cls.member_old | cls.member_prev_year | cls.member_curr_year
+        ).invalidate_recordset(["membership_start"])
 
     def test_load_data_domain_includes_membership_start(self):
         expected_min_date = date(date.today().year - 1, 3, 1)
@@ -78,7 +78,7 @@ class TestResPartnerPosDomain(TransactionCase):
         domain = self.partner_model._load_pos_data_domain(data)
         self.assertIn(("membership_start", ">=", expected_min_date), domain)
 
-    def test_load_data_domain_includes_membership_start(self):
+    def test_load_data_domain_includes_extra_fields(self):
         expected_fields = ["membership_start", "membership_state"]
         fields = self.partner_model._load_pos_data_fields(self.pos_config.id)
         for field in expected_fields:

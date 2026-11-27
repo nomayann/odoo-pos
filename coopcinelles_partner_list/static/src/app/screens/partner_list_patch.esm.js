@@ -33,5 +33,3 @@ patch(PartnerList.prototype, {
         });
     },
 });
-
-

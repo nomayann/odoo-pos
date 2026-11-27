@@ -17,6 +17,7 @@
         "point_of_sale._assets_pos": [
             "coopcinelles_partner_list/static/src/app/screens/partner_line_override.xml",
             "coopcinelles_partner_list/static/src/app/screens/partner_list_override.xml",
+            "coopcinelles_partner_list/static/src/app/screens/partner_line.scss",
             "coopcinelles_partner_list/static/src/app/screens/partner_line_patch.esm.js",
             "coopcinelles_partner_list/static/src/app/screens/partner_list_patch.esm.js",
         ],
