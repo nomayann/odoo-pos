@@ -1,9 +1,9 @@
 /** @odoo-module **/
 
-import { patch } from "@web/core/utils/patch";
-import { _t } from "@web/core/l10n/translation";
-import { deserializeDate, formatDate } from "@web/core/l10n/dates";
-import { PartnerLine } from "@point_of_sale/app/screens/partner_list/partner_line/partner_line";
+import {_t} from "@web/core/l10n/translation";
+import {deserializeDate, formatDate} from "@web/core/l10n/dates";
+import {PartnerLine} from "@point_of_sale/app/screens/partner_list/partner_line/partner_line";
+import {patch} from "@web/core/utils/patch";
 
 function formatMembershipStopDate(value) {
     if (!value) {
@@ -32,7 +32,9 @@ patch(PartnerLine.prototype, {
         const state = partner?.membership_state || "none";
         const formattedStop = formatMembershipStopDate(partner?.membership_stop);
         const badgeClass =
-            state === "free" || state === "paid" ? "text-bg-success" : "text-bg-warning";
+            state === "free" || state === "paid"
+                ? "text-bg-success"
+                : "text-bg-warning";
 
         let tooltip;
         switch (state) {
@@ -42,7 +44,10 @@ patch(PartnerLine.prototype, {
             case "old":
             case "expired":
                 tooltip = formattedStop
-                    ? _t("Membership expired (ended on %s)").replace("%s", formattedStop)
+                    ? _t("Membership expired (ended on %s)").replace(
+                          "%s",
+                          formattedStop,
+                      )
                     : _t("Membership expired");
                 break;
             case "waiting":
@@ -55,20 +60,29 @@ patch(PartnerLine.prototype, {
                     ? _t("Membership invoiced (due on %s)").replace("%s", formattedStop)
                     : _t("Membership invoiced");
                 break;
+            case "canceled":
+                tooltip = formattedStop
+                    ? _t("Membership canceled (ended on %s)").replace(
+                          "%s",
+                          formattedStop,
+                      )
+                    : _t("Membership canceled");
+                break;
             case "paid":
                 tooltip = formattedStop
-                    ? _t("Membership paid (valid until %s)").replace("%s", formattedStop)
+                    ? _t("Membership paid (valid until %s)").replace(
+                          "%s",
+                          formattedStop,
+                      )
                     : _t("Membership paid");
                 break;
             case "free":
                 tooltip = formattedStop
-                    ? _t("Membership free (valid until %s)").replace("%s", formattedStop)
+                    ? _t("Membership free (valid until %s)").replace(
+                          "%s",
+                          formattedStop,
+                      )
                     : _t("Membership free");
-                break;
-            case "canceled":
-                tooltip = formattedStop
-                    ? _t("Membership canceled (ended on %s)").replace("%s", formattedStop)
-                    : _t("Membership canceled");
                 break;
             default: {
                 const stateLabel = getMembershipStateLabel(state);

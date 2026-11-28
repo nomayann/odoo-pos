@@ -1,6 +1,5 @@
 from datetime import date
 
-from odoo.osv import expression
 from odoo.tests.common import TransactionCase
 
 
@@ -13,7 +12,19 @@ class TestResPartnerPosDomain(TransactionCase):
         if not cls.pos_config:
             cls.pos_config = cls.env["pos.config"].create({"name": "POS Test Config"})
 
+        # Produit d'adhésion pour alimenter member_lines
+        cls.membership_product = cls.env["product.product"].create(
+            {
+                "name": "Test Membership Product",
+                "type": "service",
+                "membership": True,
+                "list_price": 10.0,
+            }
+        )
+
         current_year = date.today().year
+        cls.min_date = date(current_year - 1, 3, 1)
+
         cls.member_old = cls.partner_model.create(
             {
                 "name": "Member Old",
@@ -38,73 +49,108 @@ class TestResPartnerPosDomain(TransactionCase):
                 "phone": "0102030406",
             }
         )
+        cls.non_member = cls.partner_model.create(
+            {
+                "name": "Non Member Partner",
+                "customer_rank": 1,
+                "email": "non_member@example.com",
+                "phone": "0102030407",
+            }
+        )
 
-        # membership_start est un champ calculé (store=True) sur res.partner :
-        # on fixe la valeur stockée pour isoler le test du domaine POS.
-        cls.env.cr.execute(
-            """
-            UPDATE res_partner
-               SET membership_start = %s
-             WHERE id = %s
-            """,
-            (date(current_year - 2, 3, 1), cls.member_old.id),
+        # Membership lines for testing get_pos_search_domain
+        # filter on member_lines.date
+        MembershipLine = cls.env["membership.membership_line"]
+        MembershipLine.create(
+            {
+                "partner": cls.member_old.id,
+                "membership_id": cls.membership_product.id,
+                "date": date(current_year - 2, 5, 1),
+                "date_from": date(current_year - 2, 3, 1),
+                "date_to": date(current_year - 1, 2, 28),
+                "state": "old",
+                "member_price": 10.0,
+            }
         )
-        cls.env.cr.execute(
-            """
-            UPDATE res_partner
-               SET membership_start = %s
-             WHERE id = %s
-            """,
-            (date(current_year - 1, 4, 1), cls.member_prev_year.id),
+        MembershipLine.create(
+            {
+                "partner": cls.member_prev_year.id,
+                "membership_id": cls.membership_product.id,
+                "date": date(current_year - 1, 4, 1),
+                "date_from": date(current_year - 1, 3, 1),
+                "date_to": date(current_year, 2, 28),
+                "state": "paid",
+                "member_price": 10.0,
+            }
         )
-        cls.env.cr.execute(
-            """
-            UPDATE res_partner
-               SET membership_start = %s
-             WHERE id = %s
-            """,
-            (date(current_year, 3, 1), cls.member_curr_year.id),
+        MembershipLine.create(
+            {
+                "partner": cls.member_curr_year.id,
+                "membership_id": cls.membership_product.id,
+                "date": date(current_year, 3, 15),
+                "date_from": date(current_year, 3, 1),
+                "date_to": date(current_year + 1, 2, 28),
+                "state": "free",
+                "member_price": 10.0,
+            }
         )
+
+        # États d'adhésion pour tester _load_pos_data_domain
+        cls.env.flush_all()
+        state_map = [
+            (cls.member_old.id, "old"),
+            (cls.member_prev_year.id, "paid"),
+            (cls.member_curr_year.id, "free"),
+            (cls.non_member.id, "none"),
+        ]
+        for pid, state in state_map:
+            cls.env.cr.execute(
+                "UPDATE res_partner SET membership_state = %s WHERE id = %s",
+                (state, pid),
+            )
         (
-            cls.member_old | cls.member_prev_year | cls.member_curr_year
-        ).invalidate_recordset(["membership_start"])
+            cls.member_old
+            | cls.member_prev_year
+            | cls.member_curr_year
+            | cls.non_member
+        ).invalidate_recordset(["membership_state"])
 
-    def test_load_data_domain_includes_membership_start(self):
-        expected_min_date = date(date.today().year - 1, 3, 1)
+    def test_load_pos_data_domain_filters_active_membership_states(self):
         data = {
             "pos.config": {"data": [{"id": self.pos_config.id}]},
             "pos.order": {"data": []},
         }
         domain = self.partner_model._load_pos_data_domain(data)
-        self.assertIn(("membership_start", ">=", expected_min_date), domain)
+        self.assertIn(
+            ("membership_state", "in", ["invoiced", "paid", "free"]),
+            domain,
+        )
 
-    def test_load_data_domain_includes_extra_fields(self):
-        expected_fields = ["membership_start", "membership_state"]
+        matched_ids = self.partner_model.search(domain).ids
+        self.assertIn(self.member_prev_year.id, matched_ids)
+        self.assertIn(self.member_curr_year.id, matched_ids)
+        self.assertNotIn(self.member_old.id, matched_ids)
+        self.assertNotIn(self.non_member.id, matched_ids)
+
+    def test_load_pos_data_fields_includes_membership_fields(self):
         fields = self.partner_model._load_pos_data_fields(self.pos_config.id)
-        for field in expected_fields:
+        for field in ("membership_stop", "membership_state"):
             self.assertIn(field, fields)
 
-    def test_load_pos_data_domain_searches_over_year(self):
-        data = {
-            "pos.config": {"data": [{"id": self.pos_config.id}]},
-            "pos.order": {"data": []},
-        }
-        domain = self.partner_model._load_pos_data_domain(data)
+    def test_pos_search_domain_filters_since_prev_march(self):
+        domain = self.partner_model.get_pos_search_domain()
+        self.assertIn(("member_lines.date", ">=", self.min_date), domain)
 
         matched_ids = self.partner_model.search(domain).ids
         self.assertNotIn(self.member_old.id, matched_ids)
+        self.assertNotIn(self.non_member.id, matched_ids)
         self.assertIn(self.member_prev_year.id, matched_ids)
         self.assertIn(self.member_curr_year.id, matched_ids)
 
-    def test_load_pos_data_domain_search_name(self):
-        data = {
-            "pos.config": {"data": [{"id": self.pos_config.id}]},
-            "pos.order": {"data": []},
-        }
-        domain = self.partner_model._load_pos_data_domain(data)
-        domain = expression.AND([domain, [("name", "like", "Curr")]])
-
+    def test_pos_search_domain_filters_by_name_query(self):
+        domain = self.partner_model.get_pos_search_domain(query="  Curr  ")
         matched_ids = self.partner_model.search(domain).ids
         self.assertNotIn(self.member_old.id, matched_ids)
         self.assertNotIn(self.member_prev_year.id, matched_ids)
+        self.assertNotIn(self.non_member.id, matched_ids)
         self.assertIn(self.member_curr_year.id, matched_ids)
