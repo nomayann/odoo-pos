@@ -6,7 +6,9 @@
         border-radius: 10px;
         vertical-align: middle;
         cursor: help;
-        transition: transform 0.15s ease, filter 0.15s ease;
+        transition:
+            transform 0.15s ease,
+            filter 0.15s ease;
 
         &:hover {
             transform: scale(1.15);
