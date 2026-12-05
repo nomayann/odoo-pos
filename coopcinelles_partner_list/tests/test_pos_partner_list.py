@@ -11,7 +11,14 @@ class TestPosPartnerList(TestPointOfSaleHttpCommon):
     def setUpClass(cls):
         super().setUpClass()
         today = date.today()
-        min_date = date(today.year - 1, 3, 1)
+        years_back = 1
+        month = 3
+        cutoff_date = date(max(1, today.year - years_back), month, 1)
+
+        icp = cls.env["ir.config_parameter"].sudo()
+        icp.set_param("coopcinelles.pos_membership_states", "invoiced,paid,free")
+        icp.set_param("coopcinelles.pos_past_membership_years", str(years_back))
+        icp.set_param("coopcinelles.pos_past_membership_month", str(month))
 
         cls.membership_product = cls.env["product.product"].create(
             {
@@ -43,7 +50,7 @@ class TestPosPartnerList(TestPointOfSaleHttpCommon):
             }
         )
 
-        # 2. Non membre -> absent du chargement initial et de rechercher plus
+        # 2. Non membre -> absent du chargement initial et de "Rechercher plus"
         cls.non_member = cls.env["res.partner"].create(
             {
                 "name": "Bob Non Membre",
@@ -53,8 +60,11 @@ class TestPosPartnerList(TestPointOfSaleHttpCommon):
             }
         )
 
-        # 3. Ancien membre (état 'old', mais ligne d'adhésion >= 1er mars N-1)
+        # 3. Ancien membre éligible (état 'old', ligne d'adhésion >= cutoff_date)
         # -> absent du chargement initial, mais retrouvé via "Rechercher plus"
+        eligible_date = max(
+            cutoff_date, date(cutoff_date.year, min(12, cutoff_date.month + 1), 1)
+        )
         cls.past_member = cls.env["res.partner"].create(
             {
                 "name": "Chloé Ancien Membre",
@@ -67,9 +77,32 @@ class TestPosPartnerList(TestPointOfSaleHttpCommon):
             {
                 "partner": cls.past_member.id,
                 "membership_id": cls.membership_product.id,
-                "date": max(min_date, date(today.year - 1, 4, 1)),
-                "date_from": date(today.year - 1, 3, 1),
-                "date_to": date(today.year, 2, 28),
+                "date": eligible_date,
+                "date_from": cutoff_date,
+                "date_to": eligible_date + timedelta(days=30),
+                "state": "old",
+                "member_price": 15.0,
+            }
+        )
+
+        # 4. Ancien membre hors cutoff_date (ligne d'adhésion < cutoff_date)
+        # -> absent du chargement initial et de "Rechercher plus"
+        expired_date = cutoff_date - timedelta(days=30)
+        cls.expired_member = cls.env["res.partner"].create(
+            {
+                "name": "David Trop Ancien",
+                "customer_rank": 1,
+                "email": "david.ancien@example.com",
+                "phone": "0613141516",
+            }
+        )
+        cls.env["membership.membership_line"].create(
+            {
+                "partner": cls.expired_member.id,
+                "membership_id": cls.membership_product.id,
+                "date": expired_date,
+                "date_from": expired_date - timedelta(days=30),
+                "date_to": expired_date,
                 "state": "old",
                 "member_price": 15.0,
             }
@@ -88,9 +121,13 @@ class TestPosPartnerList(TestPointOfSaleHttpCommon):
             "UPDATE res_partner SET membership_state = %s WHERE id = %s",
             ("old", cls.past_member.id),
         )
-        (cls.active_member | cls.non_member | cls.past_member).invalidate_recordset(
-            ["membership_state"]
+        cls.env.cr.execute(
+            "UPDATE res_partner SET membership_state = %s WHERE id = %s",
+            ("old", cls.expired_member.id),
         )
+        (
+            cls.active_member | cls.non_member | cls.past_member | cls.expired_member
+        ).invalidate_recordset(["membership_state"])
 
     def test_partner_list_rgpd_tour(self):
         session = self.main_pos_config.current_session_id
