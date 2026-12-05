@@ -1,5 +1,5 @@
 # ==============================================================================
-# Makefile for Coop'Cinelles 38 Odoo modules
+# Makefile for Coop'Cinelles 38 Odoo modules (Odoo 18)
 # ==============================================================================
 
 .PHONY: help clean zip-all
@@ -44,13 +44,17 @@ zip-all: $(MODULES) ## Generate clean ZIPs for ALL modules in the monorepo
 COMPOSE_FILE ?= docker-compose.yaml
 WEB_SERVICE  ?= web
 DB           ?= test
+DB_HOST 	 ?= db
+DB_PORT	 	 ?= 5432
+DB_USER      ?= $(if $(USER),$(USER),)
+DB_PASSWORD  ?= $(if $(PASSWORD),$(PASSWORD),)
 MODULE       ?= coopcinelles_partner_list
 HTTP_PORT    ?= 18069
 GEVENT_PORT  ?= 18072
 OUTPUT_DIR   ?= ./odoo_tests_output
 
 # Si un argument est passé après une cible (ex: make test mon_module),
-# on le capture dans TARGET_MODULE et on neutralise sa cible vide.
+# on le capture dans MODULE et on neutralise sa cible vide.
 TEST_TARGETS := test test-tour test-unit test-quick
 ifneq ($(filter $(firstword $(MAKECMDGOALS)),$(TEST_TARGETS)),)
   EXTRA_ARGS := $(wordlist 2,$(words $(MAKECMDGOALS)),$(MAKECMDGOALS))
@@ -60,8 +64,19 @@ ifneq ($(filter $(firstword $(MAKECMDGOALS)),$(TEST_TARGETS)),)
   endif
 endif
 
-# help: ## Afficher l'aide et les commandes disponibles
-# 	@grep -E '^[a-zA-Z_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
+# Construction dynamique des options Odoo (DB, user, password)
+ODOO_DB_ARGS = -d $(DB) --db_host=$(DB_HOST) --db_port=$(DB_PORT)
+ifneq ($(strip $(DB_USER)),)
+  ODOO_DB_ARGS += -r "$(DB_USER)"
+endif
+ifneq ($(strip $(DB_PASSWORD)),)
+  ODOO_DB_ARGS += -w "$(DB_PASSWORD)"
+endif
+
+ODOO_COMMON_ARGS = -c /etc/odoo/odoo.conf \
+	--http-port=$(HTTP_PORT) \
+	--gevent-port=$(GEVENT_PORT) \
+	$(ODOO_DB_ARGS)
 
 # --- Docker Compose ---
 
@@ -87,10 +102,7 @@ logs: ## Suivre les logs du service Odoo
 
 test: ## Lancer tous les tests du module avec -u [MODULE]
 	docker compose -f $(COMPOSE_FILE) exec -T $(WEB_SERVICE) odoo \
-		-c /etc/odoo/odoo.conf \
-		--http-port=$(HTTP_PORT) \
-		--gevent-port=$(GEVENT_PORT) \
-		-d $(DB) \
+		$(ODOO_COMMON_ARGS) \
 		-u $(MODULE) \
 		--test-enable \
 		--test-tags /$(MODULE) \
@@ -98,10 +110,7 @@ test: ## Lancer tous les tests du module avec -u [MODULE]
 
 test-tour: ## Lancer le test du tour frontend [MODULE]
 	docker compose -f $(COMPOSE_FILE) exec -T $(WEB_SERVICE) odoo \
-		-c /etc/odoo/odoo.conf \
-		--http-port=$(HTTP_PORT) \
-		--gevent-port=$(GEVENT_PORT) \
-		-d $(DB) \
+		$(ODOO_COMMON_ARGS) \
 		-u $(MODULE) \
 		--test-enable \
 		--test-tags /$(MODULE) \
@@ -109,10 +118,7 @@ test-tour: ## Lancer le test du tour frontend [MODULE]
 
 test-unit: ## Lancer les tests hors tour frontend [MODULE]
 	docker compose -f $(COMPOSE_FILE) exec -T $(WEB_SERVICE) odoo \
-		-c /etc/odoo/odoo.conf \
-		--http-port=$(HTTP_PORT) \
-		--gevent-port=$(GEVENT_PORT) \
-		-d $(DB) \
+		$(ODOO_COMMON_ARGS) \
 		-u $(MODULE) \
 		--test-enable \
 		--test-tags /$(MODULE),-tour \
@@ -120,10 +126,7 @@ test-unit: ## Lancer les tests hors tour frontend [MODULE]
 
 test-quick: ## Relancer les tests sans -u [MODULE]
 	docker compose -f $(COMPOSE_FILE) exec -T $(WEB_SERVICE) odoo \
-		-c /etc/odoo/odoo.conf \
-		--http-port=$(HTTP_PORT) \
-		--gevent-port=$(GEVENT_PORT) \
-		-d $(DB) \
+		$(ODOO_COMMON_ARGS) \
 		--test-enable \
 		--test-tags /$(MODULE) \
 		--stop-after-init
@@ -133,4 +136,3 @@ clean-output: ## Nettoyer les captures d'écran et fichiers temporaires de test 
 	@echo "🧹 Cleaning up ZIP archives..."
 	@rm -f *.zip
 	@echo "✅ Cleanup completed."
-
