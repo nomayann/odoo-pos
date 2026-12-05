@@ -13,6 +13,9 @@
     "version": "18.0.1.0.1",
     "category": "Point of Sale",
     "depends": ["point_of_sale", "membership"],
+    "data": [
+        "data/ir_config_parameter_data.xml",
+    ],
     "assets": {
         "point_of_sale._assets_pos": [
             "coopcinelles_partner_list/static/src/app/screens/partner_line_override.xml",

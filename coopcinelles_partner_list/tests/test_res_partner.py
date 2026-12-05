@@ -12,7 +12,11 @@ class TestResPartnerPosDomain(TransactionCase):
         if not cls.pos_config:
             cls.pos_config = cls.env["pos.config"].create({"name": "POS Test Config"})
 
-        # Produit d'adhésion pour alimenter member_lines
+        icp = cls.env["ir.config_parameter"].sudo()
+        icp.set_param("coopcinelles.pos_membership_states", "invoiced,paid,free")
+        icp.set_param("coopcinelles.pos_past_membership_years", "1")
+        icp.set_param("coopcinelles.pos_past_membership_month", "3")
+
         cls.membership_product = cls.env["product.product"].create(
             {
                 "name": "Test Membership Product",
@@ -23,7 +27,7 @@ class TestResPartnerPosDomain(TransactionCase):
         )
 
         current_year = date.today().year
-        cls.min_date = date(current_year - 1, 3, 1)
+        cls.min_date = date(max(1, current_year - 1), 3, 1)
 
         cls.member_old = cls.partner_model.create(
             {
@@ -58,16 +62,14 @@ class TestResPartnerPosDomain(TransactionCase):
             }
         )
 
-        # Membership lines for testing get_pos_search_domain
-        # filter on member_lines.date
         MembershipLine = cls.env["membership.membership_line"]
         MembershipLine.create(
             {
                 "partner": cls.member_old.id,
                 "membership_id": cls.membership_product.id,
-                "date": date(current_year - 2, 5, 1),
-                "date_from": date(current_year - 2, 3, 1),
-                "date_to": date(current_year - 1, 2, 28),
+                "date": date(max(1, current_year - 2), 5, 1),
+                "date_from": date(max(1, current_year - 2), 3, 1),
+                "date_to": date(max(1, current_year - 1), 2, 28),
                 "state": "old",
                 "member_price": 10.0,
             }
@@ -76,8 +78,8 @@ class TestResPartnerPosDomain(TransactionCase):
             {
                 "partner": cls.member_prev_year.id,
                 "membership_id": cls.membership_product.id,
-                "date": date(current_year - 1, 4, 1),
-                "date_from": date(current_year - 1, 3, 1),
+                "date": date(max(1, current_year - 1), 4, 1),
+                "date_from": date(max(1, current_year - 1), 3, 1),
                 "date_to": date(current_year, 2, 28),
                 "state": "paid",
                 "member_price": 10.0,
@@ -95,7 +97,6 @@ class TestResPartnerPosDomain(TransactionCase):
             }
         )
 
-        # États d'adhésion pour tester _load_pos_data_domain
         cls.env.flush_all()
         state_map = [
             (cls.member_old.id, "old"),
@@ -137,20 +138,32 @@ class TestResPartnerPosDomain(TransactionCase):
         for field in ("membership_stop", "membership_state"):
             self.assertIn(field, fields)
 
-    def test_pos_search_domain_filters_since_prev_march(self):
-        domain = self.partner_model.get_pos_search_domain()
-        self.assertIn(("member_lines.date", ">=", self.min_date), domain)
+    def test_search_read_without_flag_does_not_apply_cutoff(self):
+        rows = self.partner_model.search_read(
+            domain=[("id", "=", self.member_old.id)],
+            fields=["id", "name"],
+        )
+        self.assertEqual([r["id"] for r in rows], [self.member_old.id])
 
-        matched_ids = self.partner_model.search(domain).ids
+    def test_search_read_with_search_more_context_filters_since_cutoff(self):
+        rows = self.partner_model.with_context(
+            coopcinelles_pos_search_more=True
+        ).search_read(
+            domain=[("name", "ilike", "Member")],
+            fields=["id", "name"],
+        )
+        matched_ids = {r["id"] for r in rows}
         self.assertNotIn(self.member_old.id, matched_ids)
         self.assertNotIn(self.non_member.id, matched_ids)
         self.assertIn(self.member_prev_year.id, matched_ids)
         self.assertIn(self.member_curr_year.id, matched_ids)
 
-    def test_pos_search_domain_filters_by_name_query(self):
-        domain = self.partner_model.get_pos_search_domain(query="  Curr  ")
-        matched_ids = self.partner_model.search(domain).ids
-        self.assertNotIn(self.member_old.id, matched_ids)
-        self.assertNotIn(self.member_prev_year.id, matched_ids)
-        self.assertNotIn(self.non_member.id, matched_ids)
-        self.assertIn(self.member_curr_year.id, matched_ids)
+    def test_config_parameters_and_invalid_values_fallback(self):
+        icp = self.env["ir.config_parameter"].sudo()
+        icp.set_param("coopcinelles.pos_membership_states", "paid")
+        icp.set_param("coopcinelles.pos_past_membership_years", "invalid")
+        icp.set_param("coopcinelles.pos_past_membership_month", "15")
+
+        states, cutoff_date = self.partner_model._get_pos_past_member_search_config()
+        self.assertEqual(states, ["paid"])
+        self.assertEqual(cutoff_date, self.min_date)
