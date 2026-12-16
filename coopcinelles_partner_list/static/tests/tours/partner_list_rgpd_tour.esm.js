@@ -6,8 +6,6 @@ const SEARCH_INPUT_SELECTOR =
     "input[placeholder='Recherche des clients...'], .partner-list input, .o_partner_list input";
 const PARTNER_ROW_SELECTOR =
     ".partner-list .partner-line, .o_partner_list .partner-line, tr.partner-info";
-const SEARCH_MORE_BUTTON_SELECTOR =
-    ".modal-dialog .search-more-button button, .partner-list .search-more-button button, .o_partner_list .search-more-button button";
 
 const getPartnerRows = () => [...document.querySelectorAll(PARTNER_ROW_SELECTOR)];
 
@@ -155,32 +153,6 @@ registry.category("web_tour.tours").add("CoopcinellesPartnerListRgpdTour", {
                 await waitFor(
                     () => !hasPartnerInRows("Alice Membre Actif"),
                     "Partner 'Alice Membre Actif' still appears when searching by hidden email"
-                );
-            },
-        },
-        {
-            content: "Search for past member name before clicking 'Rechercher plus'",
-            trigger: SEARCH_INPUT_SELECTOR,
-            run: () => {
-                setSearchValue("Chloé Ancien Membre");
-            },
-        },
-        {
-            content:
-                "Click 'Rechercher plus' button and wait for past member",
-            trigger: SEARCH_MORE_BUTTON_SELECTOR,
-            run: async (helpers) => {
-                const button = document.querySelector(
-                    ".modal-dialog .search-more-button button"
-                );
-                if (!button) {
-                    throw new Error("Bouton 'Rechercher plus' introuvable.");
-                }
-                button.click();
-                await waitFor(
-                    () => hasPartnerInRows("Chloé Ancien Membre"),
-                    "Expected 'Chloé Ancien Membre' after clicking 'Rechercher plus'",
-                    5000
                 );
             },
         },

@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<templates id="template" xml:space="preserve">
+    <t t-inherit="point_of_sale.ScaleScreen" t-inherit-mode="extension">
+        <xpath expr="//button[contains(@t-on-click, 'requestTare')]" position="replace">
+            <div class="w-60 fs-3 me-2">Tare:</div>
+        </xpath>
+        <xpath expr="//div[hasclass('gross-weight')]" position="replace">
+            <div
+                class="d-flex flex-row justify-content-end w-50 align-items-center px-5"
+            >
+                <input
+                    type="number"
+                    step="any"
+                    min="0"
+                    class="form-control me-2"
+                    t-attf-class="bg-opacity-25 {{ istareTarget ? '' : 'o_colorlist_item_color_transparent_3' }} scale-weight-input"
+                    t-att-value="scale.weight"
+                    t-model.lazy.number="this.scale.weight"
+                    t-on-focus="selectWeightTarget"
+                    t-on-input="onManualWeightInput"
+                    t-ref="weightInput"
+                />
+                <span class="text-end fs-3" t-esc="scale.product.unitOfMeasure" />
+            </div>
+        </xpath>
+        <!-- 1. Embed div "Gross Weight:" in a <div class="w-50"> -->
+        <xpath
+            expr="//div[contains(@class, 'w-60') and contains(normalize-space(.), 'Gross Weight:')]"
+            position="replace"
+        >
+            <div class="w-50">
+                <div class="w-60 fs-3 me-2">Gross Weight:</div>
+            </div>
+        </xpath>
+
+        <!-- 2. Replace gap-5 with gap-2 on the line containing the tare -->
+        <xpath
+            expr="//div[contains(@class, 'd-flex') and contains(@class, 'gap-5') and contains(@class, 'mb-2')]"
+            position="attributes"
+        >
+            <attribute name="class">d-flex gap-2 align-items-center mb-2</attribute>
+        </xpath>
+
+        <!-- 3. Set step and min attributes for the tare input -->
+        <xpath
+            expr="//input[@type='number' and contains(@t-att-readonly, 'scale.tareRequested')]"
+            position="attributes"
+        >
+            <attribute
+                name="t-attf-class"
+            >bg-opacity-25 {{ istareTarget ? 'o_colorlist_item_color_transparent_3' : '' }} scale-tare-input</attribute>
+            <attribute name="t-on-focus">selectTareTarget</attribute>
+            <attribute name="t-on-input">onManualTareInput</attribute>
+            <attribute name="t-model.lazy.number">this.scale.tare</attribute>
+            <attribute name="step">any</attribute>
+            <attribute name="min">0</attribute>
+            <attribute name="t-ref">tareInput</attribute>
+        </xpath>
+
+        <!-- 4. Add a numpad before the "Buy" button in the footer -->
+        <xpath
+            expr="//t[@t-set-slot='footer']//button[hasclass('buy-product')]"
+            position="after"
+        >
+            <div class="mx-2 px-2 py-2 bg-200 w-100 rounded">
+                <Numpad
+                    buttons="numpadButtons"
+                    onClick="(val) => this.onNumpadClick(val)"
+                />
+            </div>
+        </xpath>
+
+        <!-- 5. Add a class to the computed price div based on computedPriceBgClass -->
+        <xpath expr="//div[hasclass('computed-price')]" position="attributes">
+            <attribute name="t-attf-class">{{ computedPriceBgClass }}</attribute>
+        </xpath>
+
+        <xpath expr="//button[hasclass('buy-product')]" position="replace">
+            <button
+                class="buy-product btn btn-lg btn-primary d-flex align-items-center justify-content-center mx-2 mb-2 cursor-pointer w-100"
+                t-on-click="confirm"
+                t-att-disabled="!scale.isWeightValid"
+            >
+                <t t-esc="confirmButtonLabel" />
+                <i class="fa fa-angle-double-right ms-2" />
+            </button>
+        </xpath>
+    </t>
+</templates>

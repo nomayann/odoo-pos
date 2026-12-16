@@ -370,12 +370,74 @@ ul.auto-toc {
 !! source digest: sha256:8864659d66de79fa044db16b2b342e2d66e2f899582852b6f545ac2f12896afd
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! -->
 <p><a class="reference external image-reference" href="https://odoo-community.org/page/development-status"><img alt="Beta" src="https://img.shields.io/badge/maturity-Beta-yellow.png" /></a> <a class="reference external image-reference" href="http://www.gnu.org/licenses/lgpl-3.0-standalone.html"><img alt="License: LGPL-3" src="https://img.shields.io/badge/licence-LGPL--3-blue.png" /></a> <a class="reference external image-reference" href="https://github.com/Elabore/coopcinelles-addons/tree/18.0/coopcinelles_partner_list"><img alt="Elabore/coopcinelles-addons" src="https://img.shields.io/badge/github-Elabore%2Fcoopcinelles--addons-lightgray.png?logo=github" /></a></p>
-<div class="section" id="pos-rgpd-partner-list-updates">
-<h1>POS RGPD &amp; partner list updates</h1>
-<p>Updates in order to hide personal information from partner list</p>
-<p>Update related search in order to prevent searching over the hidden data</p>
-<p>Filter pure customers in partner list for B2C usage</p>
+<div class="section" id="pos-gdpr-partner-list-updates">
+<h1>POS GDPR &amp; Partner List Updates</h1>
+<p>Changes to protect personal data in the Point of Sale (POS) partner
+list, filter members for B2C usage, and extend server searches to
+recently expired members.</p>
+<div class="section" id="summary-of-changes">
+<h2>Summary of Changes</h2>
+<ul class="simple">
+<li><strong>GDPR privacy:</strong> Hide personal contact fields in the partner list and
+exclude hidden data from search matching.</li>
+<li><strong>Member filtering:</strong> Restrict B2C partner list results to pure
+members (<tt class="docutils literal">membership_state</tt>).</li>
+<li><strong>“Search more” fallback:</strong> Extend partner search to recently expired
+members using a configurable cutoff date.</li>
+</ul>
+</div>
+<div class="section" id="system-parameters">
+<h2>System Parameters</h2>
+<p>Three system parameters configure partner filtering and search:</p>
+<ul class="simple">
+<li><strong>Allowed membership states</strong> for <tt class="docutils literal">res.partner</tt> search in POS.</li>
+<li><strong>Years in the past</strong> for the expired-member cutoff date.</li>
+<li><strong>Month of the year</strong> for the expired-member cutoff date.</li>
+</ul>
+</div>
+<div class="section" id="templates">
+<h2>Templates</h2>
+<ul class="simple">
+<li><strong>``PartnerList`` &amp; ``PartnerLine`` :</strong><ul>
+<li>Hide address, email, and phone number in the UI while keeping
+underlying elements/fields intact to avoid breaking changes.</li>
+<li>Display a membership indicator based on <tt class="docutils literal">membership_stop</tt> and
+<tt class="docutils literal">membership_state</tt>.</li>
+</ul>
+</li>
+</ul>
+</div>
+<div class="section" id="backend-res-partner">
+<h2>Backend (<tt class="docutils literal">res.partner</tt>)</h2>
+<ul class="simple">
+<li><strong>``_load_pos_data_domain``:</strong> Patch to filter partners by
+<tt class="docutils literal">membership_state</tt> when loading POS data.</li>
+<li><strong>``_load_pos_data_fields``:</strong> Patch to include <tt class="docutils literal">membership_stop</tt>
+and <tt class="docutils literal">membership_state</tt>.</li>
+<li><strong>``search_read``:</strong> Patch to apply the expired-member cutoff filter
+only when the Coop’Cinelles search-more flag is present; otherwise
+delegate directly to <tt class="docutils literal">super()</tt>.</li>
+</ul>
+</div>
+<div class="section" id="frontend">
+<h2>Frontend</h2>
+<ul class="simple">
+<li><strong>``PartnerList``:</strong><ul>
+<li>Filter search results by matching partner name (avoiding searches on
+hidden personal fields).</li>
+<li>Pass the Coop’Cinelles flag in <tt class="docutils literal">getNewPartners</tt> when triggering
+<tt class="docutils literal">search_read</tt>.</li>
+</ul>
+</li>
+<li><strong>``PartnerLine``:</strong> Render a membership badge with a tooltip
+reflecting the member’s status.</li>
+</ul>
+</div>
+<div class="section" id="screenshot">
+<h2>Screenshot</h2>
+<p><img alt="screenshot" src="https://raw.githubusercontent.com/Elabore/coopcinelles-addons/18.0/coopcinelles_partner_list/screenshot.png" /></p>
 <p><strong>Table of contents</strong></p>
+</div>
 </div>
 <div class="section" id="usage">
 <h1>Usage</h1>

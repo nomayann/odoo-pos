@@ -82,25 +82,33 @@ class ResPartner(models.Model):
     def search_read(
         self, domain=None, fields=None, offset=0, limit=None, order=None, **kwargs
     ):
-        _logger.warning(
-            "TEST search_read: ctx=%s | kwargs=%s | domain=%s",
-            self.env.context.get("coopcinelles_pos_search_more"),
-            kwargs,
-            domain,
-        )
-        domain = list(domain or [])
         kw_ctx = kwargs.get("context") or {}
-        if self.env.context.get("coopcinelles_pos_search_more") or kw_ctx.get(
-            "coopcinelles_pos_search_more"
-        ):
-            _, cutoff_date = self._get_pos_past_member_search_config()
+
+        has_coopcinelles_flag = bool(
+            self.env.context.get("coopcinelles_pos_search_more")
+            or kw_ctx.get("coopcinelles_pos_search_more")
+        )
+        if not has_coopcinelles_flag:
+            return super().search_read(
+                domain=domain,
+                fields=fields,
+                offset=offset,
+                limit=limit,
+                order=order,
+                **kwargs,
+            )
+
+        domain = list(domain or [])
+        _, cutoff_date = self._get_pos_past_member_search_config()
+        if cutoff_date:
             past_domain = [("member_lines.date", ">=", cutoff_date)]
             domain = expression.AND([domain, past_domain]) if domain else past_domain
-            _logger.debug(
-                "ResPartner.search_read (search_more): cutoff_date=%s, domain=%s",
-                cutoff_date,
-                domain,
-            )
+
+        _logger.debug(
+            "ResPartner.search_read (search_more): cutoff_date=%s, domain=%s",
+            cutoff_date,
+            domain,
+        )
         return super().search_read(
             domain=domain,
             fields=fields,

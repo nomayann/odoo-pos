@@ -10,8 +10,41 @@ class TestResPartnerPosDomain(TransactionCase):
         cls.partner_model = cls.env["res.partner"]
         cls.pos_config = cls.env["pos.config"].search([], limit=1)
         if not cls.pos_config:
-            cls.pos_config = cls.env["pos.config"].create({"name": "POS Test Config"})
-
+            company = cls.env.company
+            bank_journal = cls.env["account.journal"].search(
+                [("company_id", "=", company.id), ("type", "=", "bank")],
+                limit=1,
+            )
+            if not bank_journal:
+                account = cls.env["account.account"].search(
+                    [("company_ids", "in", company.ids)],
+                    limit=1,
+                )
+                if not account:
+                    account = cls.env["account.account"].create(
+                        {
+                            "name": "Test Bank Account",
+                            "code": "512000",
+                            "account_type": "asset_cash",
+                            "company_ids": [(6, 0, [company.id])],
+                        }
+                    )
+                bank_journal = cls.env["account.journal"].create(
+                    {
+                        "name": "Bank Test",
+                        "code": "BNKT",
+                        "type": "bank",
+                        "company_id": company.id,
+                        "default_account_id": account.id,
+                    }
+                )
+            cls.pos_config = cls.env["pos.config"].create(
+                {
+                    "name": "POS Test Config",
+                    "company_id": company.id,
+                    "journal_id": bank_journal.id,
+                }
+            )
         icp = cls.env["ir.config_parameter"].sudo()
         icp.set_param("coopcinelles.pos_membership_states", "invoiced,paid,free")
         icp.set_param("coopcinelles.pos_past_membership_years", "1")

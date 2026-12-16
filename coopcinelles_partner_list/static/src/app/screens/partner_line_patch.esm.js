@@ -13,21 +13,21 @@ function formatMembershipStopDate(value) {
     return dt && dt.isValid ? formatDate(dt) : "";
 }
 
-function getMembershipStateLabel(state) {
-    const labels = {
-        none: _t("Non Member"),
-        free: _t("Free Member"),
-        paid: _t("Paid Member"),
-        invoiced: _t("Invoiced Member"),
-        waiting: _t("Waiting Member"),
-        old: _t("Expired Member"),
-        expired: _t("Expired Member"),
-        canceled: _t("Cancelled Member"),
-    };
-    return labels[state] || _t("Unknown");
-}
-
 patch(PartnerLine.prototype, {
+    _membershipStateLabel(state) {
+        const labels = {
+            none: _t("Non Member"),
+            free: _t("Free Member"),
+            paid: _t("Paid Member"),
+            invoiced: _t("Invoiced Member"),
+            waiting: _t("Waiting Member"),
+            old: _t("Expired Member"),
+            expired: _t("Expired Member"),
+            canceled: _t("Cancelled Member"),
+        };
+        return labels[state] || _t("Unknown");
+    },
+
     getMembershipBadge(partner) {
         const state = partner?.membership_state || "none";
         const formattedStop = formatMembershipStopDate(partner?.membership_stop);
@@ -36,7 +36,7 @@ patch(PartnerLine.prototype, {
                 ? "text-bg-success"
                 : "text-bg-warning";
 
-        const stateLabel = getMembershipStateLabel(state);
+        const stateLabel = this._membershipStateLabel(state);
         let tooltip = formattedStop
             ? _t("Membership status: %s (date: %s)")
                   .replace("%s", stateLabel)

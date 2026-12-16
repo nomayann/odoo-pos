@@ -1,0 +1,47 @@
+# Translation of Odoo Server.
+# This file contains the translation of the following modules:
+# 	* coopcinelles_tare_button
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Odoo Server 18.0\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-01 15:00+0000\n"
+"PO-Revision-Date: 2026-12-01 15:00+0000\n"
+"Last-Translator: \n"
+"Language-Team: French\n"
+"Language: fr\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: \n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+
+#. module: coopcinelles_tare_button
+#. odoo-javascript
+#: code:addons/coopcinelles_tare_button/static/src/js/scale_screen_patch.esm.js:0
+msgid "+0.001"
+msgstr "+0,001"
+
+#. module: coopcinelles_tare_button
+#. odoo-javascript
+#: code:addons/coopcinelles_tare_button/static/src/js/scale_screen_patch.esm.js:0
+msgid "+0.01"
+msgstr "+0,01"
+
+#. module: coopcinelles_tare_button
+#. odoo-javascript
+#: code:addons/coopcinelles_tare_button/static/src/js/scale_screen_patch.esm.js:0
+msgid "+0.1"
+msgstr "+0,1"
+
+#. module: coopcinelles_tare_button
+#. odoo-javascript
+#: code:addons/coopcinelles_tare_button/static/src/js/scale_screen_patch.esm.js:0
+msgid "Cannot place an order with a non-positive net weight or amount."
+msgstr "Impossible de passer une commande avec un poids net ou un montant nul ou négatif."
+
+#. module: coopcinelles_tare_button
+#. odoo-javascript
+#: code:addons/coopcinelles_tare_button/static/src/js/scale_screen_patch.esm.js:0
+msgid "Invalid weight or amount"
+msgstr "Poids ou montant invalide"
